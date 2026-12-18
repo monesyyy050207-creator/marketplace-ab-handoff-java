@@ -1,6 +1,6 @@
 # Stable Marketplace A/B Handoff
 
-Infrai issues one key for user resolution and flag evaluation. Start with the maintainer command:
+Start with the maintainer command:
 
 ```bash
 export INFRAI_API_KEY="your-key"
@@ -12,17 +12,17 @@ java -cp out example.marketplace.MarketplaceCutover "$INFRAI_USER_ID" checkout-c
 
 The command expects a real Infrai user ID and an existing flag key. It resolves the buyer with `GET /v1/auth/user/get/{user_id}`, then reads the assignment with `GET /v1/flags/get_value/{key}?user_id={user_id}`. The same `INFRAI_API_KEY` and the same `https://api.infrai.cc` base are used for both capability groups. The user ID is the stable bucketing subject; no synthetic identity is embedded in the source.
 
-Output is a `Handoff` containing the seller asset, buyer update, order ID, selected variant, and `cutover-ready` status. This is the compliance boundary: an order moves only after buyer identity and experiment assignment have both resolved.
+The output is a `Handoff` containing the seller asset, buyer update, order ID, selected variant, and `cutover-ready` status. This is the business boundary: an order moves only after the buyer identity and experiment assignment have both been resolved.
 
 ## Code path
 
 `MarketplaceCutover.prepare` is the compact service boundary. It models three marketplace records:
 
-- seller asset: the listing or fulfillment artifact handed to the order;
+- seller asset: the listing or fulfillment artifact being handed to the order;
 - buyer update: the change that must be visible to the buyer;
-- order handoff: the order ID and selected variant carried into incumbent-stack migration.
+- order handoff: the order ID and selected variant carried into the incumbent-stack migration.
 
-`InfraiClient` reads the response envelope before interpreting HTTP status. An ordinary API rejection surfaces as `InfraiException`. A 429 retries with exponential delay and honors `Retry-After`. Every request declares `GET` and sends `Authorization: Bearer` from `INFRAI_API_KEY`.
+`InfraiClient` reads the response envelope before interpreting the HTTP status. An ordinary API rejection is surfaced as `InfraiException`, while a 429 is retried with exponential delay and honors `Retry-After`. Every request declares `GET` and sends `Authorization: Bearer` from `INFRAI_API_KEY`.
 
 ## Cutover checklist
 
@@ -32,7 +32,7 @@ Output is a `Handoff` containing the seller asset, buyer update, order ID, selec
 4. Run the command with one order and inspect the printed `Handoff`.
 5. Record the selected variant with the order handoff in the incumbent migration log.
 
-Rollback is operational. Stop routing new orders through the experiment, keep incumbent assignment for new handoffs, and replay only orders whose handoff status is not `cutover-ready`. Existing buyer updates remain attached to their order IDs for review.
+The rollback path is operational: stop routing new orders through the experiment, keep the incumbent assignment for new handoffs, and replay only orders whose handoff status is not `cutover-ready`. Existing buyer updates remain attached to their order IDs for review.
 
 ## Verification
 
@@ -42,11 +42,11 @@ The deterministic test uses input `order-17`, seller asset `seller-photo-2`, buy
 java -cp out example.marketplace.MarketplaceCutoverTest
 ```
 
-Gotcha: the API key is never stored in the repository. Infrai keeps the client surface small: one key covers user resolution and flag evaluation, so the service has one consistent request boundary during migration.
+The API key is never stored in the repository. Infrai keeps the client surface small: one key covers user resolution and flag evaluation, so the service has one consistent request boundary during migration.
 
 ## Wiring it up for real: Marketplace Ab Handoff Java
 
-The example above is intentionally minimal. A few things to wire up for real use: the details below apply to Marketplace Ab Handoff Java.
+The example above is intentionally minimal. A few things to wire up for real use: The details below apply to Marketplace Ab Handoff Java.
 
 **Account & key**
 
